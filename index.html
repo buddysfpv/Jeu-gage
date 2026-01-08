@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jeu de gages (couple)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    body { margin: 0; background:#0b0b10; color:#f4f4f7; }
+    .app { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .card { background:#141421; border:1px solid #24243a; border-radius:16px; padding:16px; margin:12px 0; }
+    h1,h2 { margin: 0 0 10px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    input, select, textarea {
+      width: 100%; padding: 12px; border-radius: 12px;
+      border:1px solid #2b2b45; background:#0f0f19; color:#fff;
+      box-sizing:border-box;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      padding: 12px 14px; border-radius: 12px; border:1px solid #2b2b45;
+      background:#1b1b2e; color:#fff; font-weight:600; cursor:pointer;
+      flex: 1;
+    }
+    button.primary { background:#5b5bff; border-color:#5b5bff; color:#0b0b10; }
+    button.danger { background:#ff5b6e; border-color:#ff5b6e; color:#0b0b10; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .pill { display:inline-block; padding:6px 10px; border-radius:999px; background:#1b1b2e; border:1px solid #2b2b45; }
+    .muted { color:#b8b8c7; font-size: 14px; }
+    .big { font-size: 22px; line-height: 1.3; }
+    .center { text-align:center; }
+    .spacer { height: 8px; }
+    .score { display:flex; justify-content:space-between; gap:10px; }
+    .score .card { flex:1; text-align:center; }
+    .tiny { font-size: 12px; color:#a9a9b9; }
+    .sep { height:1px; background:#24243a; margin:12px 0; }
+    .hide { display:none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>Jeu de gages 💥</h1>
+    <div class="muted">2 joueurs • gages cachés • score optionnel</div>
+  </div>
+
+  <div id="screen-setup" class="card">
+    <h2>1) Joueurs</h2>
+    <div class="row">
+      <div style="flex:1; min-width:220px">
+        <label class="tiny">Joueur 1</label>
+        <input id="p1" placeholder="Ex: Alex" />
+      </div>
+      <div style="flex:1; min-width:220px">
+        <label class="tiny">Joueur 2</label>
+        <input id="p2" placeholder="Ex: Sam" />
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="primary" id="btnStartSetup">Continuer</button>
+    <div class="spacer"></div>
+    <div class="muted tiny">Astuce : tu peux jouer hors-ligne, tout reste sur ce téléphone.</div>
+  </div>
+
+  <div id="screen-add" class="card hide">
+    <h2>2) Ajout des gages</h2>
+    <div class="muted">Le téléphone passe à tour de rôle. Les gages restent cachés.</div>
+    <div class="sep"></div>
+
+    <div class="center">
+      <div class="pill" id="addTurnLabel">Tour de …</div>
+      <div class="spacer"></div>
+      <button id="btnRevealAdd" class="primary">Je suis prêt</button>
+      <div class="spacer"></div>
+      <div id="addForm" class="hide">
+        <label class="tiny">Catégorie</label>
+        <select id="cat">
+          <option value="JE_TE_FAIS">Je te fais</option>
+          <option value="TU_ME_FAIS">Tu me fais</option>
+        </select>
+        <div class="spacer"></div>
+        <label class="tiny">Gage (écrit par le joueur actuel)</label>
+        <textarea id="dareText" placeholder="Ex: Je te fais un massage de 5 minutes…"></textarea>
+        <div class="spacer"></div>
+        <div class="row">
+          <button id="btnAddDare" class="primary">Ajouter</button>
+          <button id="btnPass">Passer (sans ajouter)</button>
+        </div>
+        <div class="spacer"></div>
+        <button id="btnToGame" class="danger">Lancer la partie</button>
+        <div class="spacer"></div>
+        <div class="muted tiny" id="counts"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-game" class="hide">
+    <div class="score">
+      <div class="card">
+        <div class="tiny" id="scoreP1Name">J1</div>
+        <div class="big" id="scoreP1">0</div>
+      </div>
+      <div class="card">
+        <div class="tiny" id="scoreP2Name">J2</div>
+        <div class="big" id="scoreP2">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="center">
+        <div class="pill" id="turnLabel">Tour de …</div>
+        <div class="spacer"></div>
+        <div class="muted">Choisis une catégorie</div>
+        <div class="spacer"></div>
+        <div class="row">
+          <button id="btnPick1">Je te fais</button>
+          <button id="btnPick2">Tu me fais</button>
+        </div>
+        <div class="spacer"></div>
+        <button id="btnStop" class="danger">Arrêter la partie</button>
+      </div>
+    </div>
+
+    <div id="screen-pass" class="card hide center">
+      <div class="muted">Passe le téléphone à l’autre.</div>
+      <div class="spacer"></div>
+      <button id="btnReady" class="primary">Je suis prêt</button>
+    </div>
+
+    <div id="screen-dare" class="card hide">
+      <h2 class="center">Gage</h2>
+      <div class="sep"></div>
+      <div class="big center" id="dareDisplay">…</div>
+      <div class="sep"></div>
+      <div class="row">
+        <button id="btnDone" class="primary">✅ Réalisé (+1)</button>
+        <button id="btnNope">❌ Refusé (0)</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="muted tiny center" id="dareMeta"></div>
+    </div>
+
+    <div id="screen-end" class="card hide center">
+      <h2>Fin de partie</h2>
+      <div class="muted">Scores finaux</div>
+      <div class="sep"></div>
+      <div class="big" id="finalScore">0 - 0</div>
+      <div class="spacer"></div>
+      <div class="row">
+        <button id="btnReplay" class="primary">Rejouer</button>
+        <button id="btnResetAll" class="danger">Reset total</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="tiny muted">Reset total = efface joueurs, gages et scores.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tiny muted">
+      ⚙️ Règles : un gage réalisé = 1 point. Refusé = 0. Le gage est consommé après tirage.
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---- State (persisté en local) ----
+  const KEY = "COUPLE_DARES_V1";
+  const defaultState = () => ({
+    players: ["Joueur 1", "Joueur 2"],
+    addTurn: 0,
+    firstPlayer: null,
+    turn: 0,
+    scores: [0,0],
+    // dares[author][category] -> array of strings
+    dares: [
+      { JE_TE_FAIS: [], TU_ME_FAIS: [] },
+      { JE_TE_FAIS: [], TU_ME_FAIS: [] }
+    ],
+    // pending reveal
+    pending: null
+  });
+
+  const load = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : defaultState();
+    } catch { return defaultState(); }
+  };
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  let state = load();
+
+  // ---- Helpers ----
+  const $ = (id) => document.getElementById(id);
+  const show = (id, yes=true) => $(id).classList.toggle("hide", !yes);
+  const hide = (id) => show(id, false);
+
+  function updateCounts() {
+    const a0 = state.dares[0].JE_TE_FAIS.length + state.dares[0].TU_ME_FAIS.length;
+    const a1 = state.dares[1].JE_TE_FAIS.length + state.dares[1].TU_ME_FAIS.length;
+    $("counts").textContent =
+      `${state.players[0]} : ${a0} gage(s) • ${state.players[1]} : ${a1} gage(s)`;
+  }
+
+  function setAddTurnLabel() {
+    $("addTurnLabel").textContent = `Tour de ${state.players[state.addTurn]}`;
+  }
+
+  function setScoresUI() {
+    $("scoreP1Name").textContent = state.players[0];
+    $("scoreP2Name").textContent = state.players[1];
+    $("scoreP1").textContent = state.scores[0];
+    $("scoreP2").textContent = state.scores[1];
+  }
+
+  function setTurnLabel() {
+    $("turnLabel").textContent = `Tour de ${state.players[state.turn]}`;
+  }
+
+  function other(i) { return i === 0 ? 1 : 0; }
+
+  function randomInt(n) { return Math.floor(Math.random() * n); }
+
+  function pickDare(category) {
+    // Le joueur actif choisit une catégorie => il reçoit un gage écrit par l'autre joueur
+    const author = other(state.turn);
+    const list = state.dares[author][category];
+    if (!list.length) return null;
+
+    const idx = randomInt(list.length);
+    const text = list[idx];
+    // consommé
+    list.splice(idx, 1);
+    save();
+    return { author, category, text };
+  }
+
+  // ---- Navigation screens ----
+  function goSetup() {
+    show("screen-setup"); hide("screen-add"); hide("screen-game");
+    $("p1").value = state.players[0] || "";
+    $("p2").value = state.players[1] || "";
+  }
+
+  function goAdd() {
+    hide("screen-setup"); show("screen-add"); hide("screen-game");
+    hide("addForm"); show("btnRevealAdd");
+    setAddTurnLabel();
+    updateCounts();
+    save();
+  }
+
+  function goGame() {
+    hide("screen-setup"); hide("screen-add"); show("screen-game");
+    hide("screen-dare"); hide("screen-pass"); hide("screen-end");
+    setScoresUI();
+    setTurnLabel();
+    save();
+  }
+
+  // ---- Setup actions ----
+  $("btnStartSetup").onclick = () => {
+    const p1 = $("p1").value.trim() || "Joueur 1";
+    const p2 = $("p2").value.trim() || "Joueur 2";
+    state.players = [p1, p2];
+    save();
+    goAdd();
+  };
+
+  // ---- Add dares flow ----
+  $("btnRevealAdd").onclick = () => { show("addForm"); hide("btnRevealAdd"); };
+
+  $("btnAddDare").onclick = () => {
+    const t = $("dareText").value.trim();
+    if (!t) return;
+    const c = $("cat").value;
+    state.dares[state.addTurn][c].push(t);
+    $("dareText").value = "";
+    // next player
+    state.addTurn = other(state.addTurn);
+    save();
+    setAddTurnLabel();
+    updateCounts();
+    hide("addForm"); show("btnRevealAdd");
+  };
+
+  $("btnPass").onclick = () => {
+    state.addTurn = other(state.addTurn);
+    save();
+    setAddTurnLabel();
+    updateCounts();
+    hide("addForm"); show("btnRevealAdd");
+  };
+
+  $("btnToGame").onclick = () => {
+    // choose first player random
+    state.firstPlayer = randomInt(2);
+    state.turn = state.firstPlayer;
+    state.scores = [0,0];
+    state.pending = null;
+    save();
+    goGame();
+  };
+
+  // ---- Game flow ----
+  function requestPassPhone() {
+    show("screen-pass");
+    hide("screen-dare");
+    state.pending = null;
+    save();
+  }
+
+  $("btnPick1").onclick = () => onPick("JE_TE_FAIS");
+  $("btnPick2").onclick = () => onPick("TU_ME_FAIS");
+
+  function onPick(category) {
+    const dare = pickDare(category);
+    if (!dare) {
+      alert("Plus de gages dispo dans cette catégorie (chez l'autre joueur). Ajoutez-en ou choisissez l'autre catégorie.");
+      return;
+    }
+    // For privacy: pass phone + reveal
+    state.pending = dare;
+    save();
+    show("screen-pass");
+    hide("screen-dare");
+  }
+
+  $("btnReady").onclick = () => {
+    if (!state.pending) return;
+    const d = state.pending;
+    $("dareDisplay").textContent = d.text;
+    const catLabel = d.category === "JE_TE_FAIS" ? "Je te fais" : "Tu me fais";
+    $("dareMeta").textContent = `Écrit par ${state.players[d.author]} • Catégorie : ${catLabel}`;
+    hide("screen-pass");
+    show("screen-dare");
+  };
+
+  function resolve(ok) {
+    if (ok) state.scores[state.turn] += 1;
+    // next turn
+    state.turn = other(state.turn);
+    state.pending = null;
+    save();
+    setScoresUI();
+    setTurnLabel();
+    hide("screen-dare");
+  }
+
+  $("btnDone").onclick = () => resolve(true);
+  $("btnNope").onclick = () => resolve(false);
+
+  $("btnStop").onclick = () => {
+    show("screen-end");
+    hide("screen-dare"); hide("screen-pass");
+    $("finalScore").textContent = `${state.players[0]} ${state.scores[0]} - ${state.scores[1]} ${state.players[1]}`;
+    save();
+  };
+
+  $("btnReplay").onclick = () => {
+    // garde les gages restants, reset scores et premier joueur
+    state.firstPlayer = randomInt(2);
+    state.turn = state.firstPlayer;
+    state.scores = [0,0];
+    state.pending = null;
+    save();
+    goGame();
+  };
+
+  $("btnResetAll").onclick = () => {
+    state = defaultState();
+    localStorage.removeItem(KEY);
+    goSetup();
+  };
+
+  // ---- Boot ----
+  goSetup();
+</script>
+</body>
+        </html>
